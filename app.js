@@ -28,8 +28,15 @@ const THEMES = {
   daylight: { style: LIGHT, building: '#d3d8e3', glow: 0.45, lines: 0.75 },
 };
 
-// Vehicle shape per route type: length multiplier and width as a share of length
-const SHAPES = { 0: [1.1, 0.36], 1: [1.25, 0.3], 2: [1.4, 0.28], 3: [1, 0.45], 4: [1.2, 0.42] };
+// Roughly true sizes in metres per route type. "small" is the shortest length on screen, in pixels.
+const SHAPES = {
+  0: { cars: 2, length: 22, width: 3, height: 3.6, small: 17 }, // light rail
+  1: { cars: 4, length: 19, width: 3.1, height: 3.7, small: 20 }, // subway
+  2: { cars: 4, length: 24, width: 3.2, height: 4.2, small: 22 }, // commuter rail
+  3: { cars: 1, length: 12, width: 2.8, height: 3.3, small: 12 }, // bus
+  4: { cars: 1, length: 32, width: 9, height: 7, small: 18 }, // ferry
+};
+const DETAIL_ZOOM = 14.5; // wheels and windows are too small to see below this
 
 const railLines = [];
 const routeInfo = new Map(); // route id -> attributes, for every route
@@ -157,6 +164,7 @@ function addLayers() {
     source: 'bodies',
     paint: {
       'fill-extrusion-color': ['get', 'color'],
+      'fill-extrusion-base': ['get', 'base'],
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-vertical-gradient': false,
     },
@@ -348,42 +356,87 @@ function ingest(json) {
   for (const id of vehicles.keys()) if (!seen.has(id)) vehicles.delete(id);
 }
 
-// A pointed box, nose toward the heading, sized to stay readable at any zoom
-function body(v, [lng, lat]) {
+// Builds a vehicle out of extruded blocks, nose toward its heading
+function model(v, [lng, lat], detailed) {
+  const shape = SHAPES[v.type] || SHAPES[3];
   const zoom = map.getZoom();
   const cos = Math.cos((lat * Math.PI) / 180);
-  const metersPerPixel = (40075016 * cos) / (512 * 2 ** zoom);
-  const pixels = Math.min(Math.max(8 + (zoom - 11) * 3.5, 7), 34);
-  const [stretch, aspect] = SHAPES[v.type] || SHAPES[3];
-  const length = pixels * stretch * metersPerPixel;
-  const half = (length * aspect) / 2;
+  const metresPerPixel = (40075016 * cos) / (512 * 2 ** zoom);
+  const total = shape.cars * shape.length;
+  // Enlarged enough to see when zoomed out; up close a fixed size, so it grows with the city
+  const boost = Math.min(Math.max(1 + (zoom - 13) * 0.3, 1), 2); // bigger on screen as you zoom in
+  const scale = Math.max(1.5, (shape.small * boost * metresPerPixel) / total);
   const sin = Math.sin((v.bearing * Math.PI) / 180);
   const cosB = Math.cos((v.bearing * Math.PI) / 180);
 
-  // [forward, right] in metres
-  const outline = [
-    [length / 2, 0],
-    [length / 2 - half * 1.3, half],
-    [-length / 2, half],
-    [-length / 2, -half],
-    [length / 2 - half * 1.3, -half],
-  ];
-  const ring = outline.map(([f, r]) => [
-    lng + (r * cosB + f * sin) / (111320 * cos),
-    lat + (f * cosB - r * sin) / 110540,
-  ]);
-  ring.push(ring[0]);
-
   const selected = v.id === selectedId;
-  return {
-    type: 'Feature',
-    geometry: { type: 'Polygon', coordinates: [ring] },
-    properties: {
-      id: v.id,
-      color: selected ? (theme === 'daylight' ? '#111827' : '#ffffff') : v.color,
-      height: length * (selected ? 0.5 : 0.28),
-    },
+  const paint = selected ? (theme === 'daylight' ? '#111827' : '#ffffff') : v.color;
+  const height = shape.height * scale * (selected ? 1.25 : 1);
+  const width = shape.width * scale;
+  const parts = [];
+
+  // One block: centre and size along the vehicle in metres, bottom and top as shares of its height
+  const block = (centre, length, across, bottom, top, color, nose = 0, tail = 0) => {
+    const front = centre + length / 2;
+    const back = centre - length / 2;
+    const side = across / 2;
+    const outline = [
+      [front, side * (nose ? 0.45 : 1)],
+      [front - nose, side],
+      [back + tail, side],
+      [back, side * (tail ? 0.45 : 1)],
+      [back, -side * (tail ? 0.45 : 1)],
+      [back + tail, -side],
+      [front - nose, -side],
+      [front, -side * (nose ? 0.45 : 1)],
+    ];
+    const ring = outline.map(([f, r]) => [
+      lng + (r * cosB + f * sin) / (111320 * cos),
+      lat + (f * cosB - r * sin) / 110540,
+    ]);
+    ring.push(ring[0]);
+    parts.push({
+      type: 'Feature',
+      geometry: { type: 'Polygon', coordinates: [ring] },
+      properties: { id: v.id, color, base: height * bottom, height: height * top },
+    });
   };
+
+  // Zoomed out: one solid shape per vehicle
+  if (!detailed) {
+    block(0, total * scale, width * 1.4, 0, 1, paint, width * 0.8);
+    return parts;
+  }
+
+  const glass = '#1e293b';
+  const wheel = '#05070a';
+  const trim = '#e2e8f0';
+
+  if (v.type === 4) {
+    const length = shape.length * scale;
+    block(0, length, width, 0, 0.3, paint, length * 0.3);
+    block(-length * 0.05, length * 0.75, width * 0.86, 0.3, 0.36, trim, length * 0.2);
+    block(-length * 0.1, length * 0.5, width * 0.7, 0.36, 0.55, trim);
+    block(-length * 0.1, length * 0.48, width * 0.72, 0.55, 0.68, glass);
+    block(-length * 0.12, length * 0.44, width * 0.66, 0.68, 0.76, trim);
+    block(-length * 0.22, length * 0.08, width * 0.22, 0.76, 1, paint);
+    return parts;
+  }
+
+  const car = shape.length * scale;
+  for (let i = 0; i < shape.cars; i += 1) {
+    const centre = ((shape.cars - 1) / 2 - i) * car;
+    const length = car * (shape.cars > 1 ? 0.94 : 1); // gap between train cars
+    const nose = shape.cars > 1 && i === 0 ? width * 0.7 : 0;
+    const tail = shape.cars > 1 && i === shape.cars - 1 ? width * 0.7 : 0;
+    for (const end of [-0.3, 0.3]) block(centre + end * length, length * 0.16, width * 1.08, 0, 0.22, wheel);
+    block(centre, length, width, 0.14, 0.5, paint, nose, tail);
+    block(centre, length * 0.985, width * 0.95, 0.5, 0.76, glass, nose, tail);
+    for (const pillar of [-0.25, 0, 0.25]) block(centre + pillar * length, length * 0.03, width * 0.99, 0.5, 0.76, paint);
+    block(centre, length, width, 0.76, 0.9, paint, nose, tail);
+    block(centre, length * 0.55, width * 0.62, 0.9, 1, trim);
+  }
+  return parts;
 }
 
 function draw(now) {
@@ -394,6 +447,9 @@ function draw(now) {
   if (!ready && now - lastSent < 600) return;
   lastSent = now;
 
+  // Detail only what is on screen: hundreds of extra blocks elsewhere would slow the map
+  const detail = map.getZoom() >= DETAIL_ZOOM;
+  const view = map.getBounds();
   const points = [];
   const bodies = [];
   const trails = [];
@@ -406,7 +462,7 @@ function draw(now) {
       geometry: { type: 'Point', coordinates: here },
       properties: { id: v.id, color: v.color },
     });
-    bodies.push(body(v, here));
+    bodies.push(...model(v, here, detail && view.contains(here)));
     if (v.trail.length) {
       trails.push({
         type: 'Feature',
