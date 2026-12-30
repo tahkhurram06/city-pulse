@@ -2,6 +2,8 @@
 
 Boston's buses, trains and ferries moving live across a 3D city map.
 
+**[Open the live demo](https://tahkhurram06.github.io/city-pulse/)**
+
 ![City Pulse showing live vehicles on a dark 3D map of Boston](preview.jpg)
 
 Built with plain JavaScript, [MapLibre GL](https://maplibre.org/) and the
