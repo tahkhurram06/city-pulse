@@ -2,7 +2,7 @@
 
 Boston's buses, trains and ferries moving live across a 3D city map.
 
-**[Open the live demo](https://tahkhurram06.github.io/city-pulse/)**
+**[Open the live demo](https://city-pulse-olive.vercel.app/)**
 
 ![City Pulse showing live vehicles on a dark 3D map of Boston](preview.jpg)
 
@@ -63,7 +63,7 @@ It keeps the last 24 hours in `data/history.json`, which the app picks up by its
 
 ## Deploy
 
-It is a static site, so GitHub Pages, Netlify or Vercel can host it as is.
+It is a static site, so any static host can serve it. The live demo runs on Vercel.
 `server.js` is only needed on your own computer.
 
 ## Privacy
