@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>City Pulse: live Boston transit in 3D</title>
+  <meta name="description" content="Watch Boston’s buses, trains and ferries move live across a 3D map, with arrivals, alerts and time-lapse replay.">
+  <meta name="theme-color" content="#0c0c0c">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="City Pulse: live Boston transit in 3D">
+  <meta property="og:description" content="Watch Boston’s buses, trains and ferries move live across a 3D map, with arrivals, alerts and time-lapse replay.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f172a'/%3E%3Cpath d='M3 17h7l3-9 6 17 3-8h7' fill='none' stroke='%2360a5fa' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+    integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <aside class="panel">
+    <div class="head">
+      <h1>City Pulse</h1>
+      <button id="collapse" aria-label="Show or hide controls" aria-expanded="true">▾</button>
+    </div>
+    <p class="sub">Live Boston transit</p>
+    <input id="search" type="search" placeholder="Route, station or vehicle" aria-label="Search" autocomplete="off">
+    <ul id="results" hidden></ul>
+    <div class="actions">
+      <button id="alerts-button">Alerts</button>
+      <button id="near-button">Near me</button>
+      <button id="stats-button">Stats</button>
+      <button id="replay-button">Replay</button>
+      <button id="share-button">Share</button>
+      <button id="keys-button" title="Keyboard shortcuts (?)">Shortcuts</button>
+    </div>
+    <p class="count"><span id="total">0</span> vehicles on the map</p>
+    <div class="more">
+    <div id="filters"></div>
+    <div class="themes" role="group" aria-label="Theme">
+      <button data-choice="midnight">Midnight</button>
+      <button data-choice="neon">Neon</button>
+      <button data-choice="daylight">Daylight</button>
+      <button data-choice="auto" title="Follows the time of day in Boston">Auto</button>
+    </div>
+    <button id="cinematic">Cinematic</button>
+    </div>
+    <p id="status" role="status">Connecting…</p>
+  </aside>
+
+  <button id="exit-cinematic">Exit cinematic (Esc)</button>
+
+  <section id="card" class="card" hidden>
+    <button id="close" class="close" aria-label="Close">×</button>
+    <h2 id="card-title"></h2>
+    <p id="card-dest"></p>
+    <dl>
+      <dt>Vehicle</dt><dd id="card-label"></dd>
+      <dt>Status</dt><dd id="card-state"></dd>
+      <dt>Speed</dt><dd id="card-speed"></dd>
+      <dt>Crowding</dt><dd id="card-crowd"></dd>
+    </dl>
+    <div id="card-cars"></div>
+    <button id="follow">Follow</button>
+  </section>
+
+  <section id="sheet" class="card" hidden>
+    <button id="sheet-close" class="close" aria-label="Close">×</button>
+    <h2 id="sheet-title"></h2>
+    <p id="sheet-sub" class="muted"></p>
+    <div id="sheet-body"></div>
+  </section>
+
+  <div id="replay" class="bar" hidden>
+    <button id="replay-play" aria-label="Play or pause">❚❚</button>
+    <input id="replay-slider" type="range" min="0" step="1000" aria-label="Replay time">
+    <span id="replay-time"></span>
+    <button id="replay-speed" aria-label="Replay speed"></button>
+    <button id="replay-exit">Back to live</button>
+    <small id="replay-source" class="muted"></small>
+  </div>
+
+  <div id="toast" role="status" hidden></div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+    integrity="sha384-SYKAG6cglRMN0RVvhNeBY0r3FYKNOJtznwA0v7B5Vp9tr31xAHsZC0DqkQ/pZDmj" crossorigin="anonymous"></script>
+  <script src="app.js"></script>
+  <script src="features.js"></script>
+  <script src="extras.js"></script>
+</body>
+</html>

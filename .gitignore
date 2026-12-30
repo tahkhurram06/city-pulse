@@ -1,0 +1,4 @@
+# local tooling and half-written recordings
+.claude/
+node_modules/
+data/*.tmp
