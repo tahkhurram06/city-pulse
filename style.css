@@ -211,3 +211,21 @@ kbd { min-width: 52px; padding: 2px 8px; border-radius: 6px; background: var(--b
   #replay-slider { flex-basis: 60%; }
   #toast { top: auto; bottom: 120px; }
 }
+
+/* Slim scroll bars that match the theme */
+.panel, .card { scrollbar-width: thin; scrollbar-color: var(--button) transparent; }
+
+/* Laptop screens: tighten the panel so it fits without scrolling */
+@media (min-width: 601px) and (max-height: 780px) {
+  .panel { padding: 12px; }
+  .panel .sub { display: none; }
+  #search { margin-top: 6px; padding: 6px 10px; }
+  .actions { grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
+  .actions button { padding: 5px 2px; font-size: 11px; }
+  .count { margin: 6px 0; }
+  #filters label { padding: 1px 0; }
+  .themes { gap: 4px; margin-top: 6px; }
+  .themes button { padding: 4px; }
+  #cinematic { margin-top: 4px; padding: 5px; }
+  #status { margin-top: 6px; }
+}

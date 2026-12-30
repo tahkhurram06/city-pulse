@@ -312,7 +312,9 @@ function ingest(json) {
     const routeId = item.relationships.route?.data?.id;
     const route = routes.get(routeId) || {};
     const next = [a.longitude, a.latitude];
-    const old = vehicles.get(item.id);
+    let old = vehicles.get(item.id);
+    // After a pause (a hidden tab) or a big jump, start fresh instead of drawing a line across the city
+    if (old && (now - old.start > 20000 || Math.hypot(next[0] - old.to[0], next[1] - old.to[1]) > 0.015)) old = undefined;
     seen.add(item.id);
 
     const trail = old ? old.trail : [];
